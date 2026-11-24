@@ -17,19 +17,18 @@ class Game:
 
         self.player = Player(self.bounds.centerx, self.bounds.centery)
 
-        self.all_sprites = pygame.sprite.Group()
-        self.all_sprites.add(self.player)
-
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
 
     def update(self, dt):
-        self.player.update_movement(dt, self.walls)
+        self.player.update(dt, self.walls)
 
     def draw(self):
         self.screen.fill((237, 232, 208))
+
         for wall in self.walls:
             pygame.draw.rect(self.screen, (0, 0, 0), wall)
-        self.all_sprites.draw(self.screen)
+
+        self.player.draw(self.screen)

@@ -30,5 +30,4 @@ class Game:
 
         for wall in self.walls:
             pygame.draw.rect(self.screen, (0, 0, 0), wall)
-
         self.player.draw(self.screen)

@@ -76,10 +76,8 @@ class Player(pygame.sprite.Sprite):
 class Cannon:
     def __init__(self, player):
         self.player = player
-
         self.original_image = pygame.Surface((6, 15), pygame.SRCALPHA)
-        self.original_image.fill((100, 100, 110))
-
+        self.original_image.fill((100, 100, 100))
         self.image = self.original_image
         self.rect = self.image.get_rect()
 

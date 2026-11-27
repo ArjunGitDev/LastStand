@@ -1,5 +1,6 @@
 import pygame
 from player import Player
+from hud import HUD
 
 
 class Game:
@@ -20,6 +21,8 @@ class Game:
         self.collidable_objects = self.walls.copy()
 
         self.player = Player(self.bounds.centerx, self.bounds.centery)
+        self.hud = HUD(self.player)
+
 
     def handle_events(self):
         self.shoot_requested = False
@@ -46,4 +49,5 @@ class Game:
         for wall in self.walls:
             pygame.draw.rect(self.screen, (0, 0, 0), wall)
         self.player.draw(self.screen)
+        self.hud.draw(self.screen)
 

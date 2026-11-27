@@ -2,8 +2,8 @@ import sys
 import pygame
 from game import Game
 
-SCREEN_WIDTH = 1080
-SCREEN_HEIGHT = 1080
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 800
 FPS = 60
 
 def main():

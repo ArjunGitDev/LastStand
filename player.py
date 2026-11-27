@@ -1,9 +1,12 @@
 import pygame
+import math
 
 
 class Player(pygame.sprite.Sprite):
     def __init__(self, start_x, start_y):
         super().__init__()
+
+
 
         self.image = pygame.Surface((20, 20), pygame.SRCALPHA)
         self.image.fill((18, 23, 47))
@@ -12,7 +15,15 @@ class Player(pygame.sprite.Sprite):
         self.hitbox = self.rect.copy()
         self.position = pygame.Vector2(start_x, start_y)
 
-        self.speed = 75.0
+        self.base_speed = 75.0
+        self.speed = self.base_speed
+
+        self.dash_speed = 225.0
+        self.dash_duration = 2.75
+        self.dash_cooldown = 10
+
+        self.dash_timer = 0.0
+        self.dash_cooldown_timer = 0.0
 
         self.cannon = Cannon(self)
 
@@ -31,10 +42,25 @@ class Player(pygame.sprite.Sprite):
         if keys[pygame.K_s]:
             dy += 1
 
+        shift_pressed = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
+
         direction = pygame.Vector2(dx, dy)
 
         if direction.length_squared() > 0:
             direction.normalize_ip()
+
+        self.dash_cooldown_timer = max(0.0, self.dash_cooldown_timer - dt)
+        if shift_pressed and self.dash_timer <= 0 and self.dash_cooldown_timer <= 0:
+            self.dash_timer = self.dash_duration
+            self.dash_cooldown_timer = self.dash_cooldown
+
+        if self.dash_timer > 0:
+            self.speed = self.dash_speed
+            self.dash_timer -= dt
+
+        else:
+            self.speed = self.base_speed
+
 
         velocity = direction * self.speed * dt
 
@@ -64,6 +90,38 @@ class Player(pygame.sprite.Sprite):
 
         self.rect.center = self.hitbox.center
 
+    def draw_cooldown_bar(self, screen):
+        bar_width = 30
+        bar_height = 5
+
+        bar_rect = pygame.Rect(
+            self.rect.centerx - bar_width // 2,
+            self.rect.top - 30,
+            bar_width,
+            bar_height
+        )
+
+        pygame.draw.rect(screen, (40, 40, 40), bar_rect)
+
+        cooldown_progress = 1 - (
+                self.cannon.fire_timer / self.cannon.fire_rate
+        )
+
+        cooldown_progress = max(0, min(1, cooldown_progress))
+
+        fill_width = round(bar_width * cooldown_progress)
+
+        fill_rect = pygame.Rect(
+            bar_rect.left,
+            bar_rect.top,
+            fill_width,
+            bar_height
+        )
+
+        pygame.draw.rect(screen, (0, 255, 0), fill_rect)
+
+
+
     def update(self, dt, walls, collidable_objects, shoot_requested):
         self.update_movement(dt, walls)
         self.cannon.update(dt, collidable_objects, shoot_requested)
@@ -71,6 +129,7 @@ class Player(pygame.sprite.Sprite):
     def draw(self, screen):
         screen.blit(self.image, self.rect)
         self.cannon.draw(screen)
+        self.draw_cooldown_bar(screen)
 
 
 class Cannon:
@@ -86,7 +145,7 @@ class Cannon:
 
         self.bullets = pygame.sprite.Group()
 
-        self.fire_rate = 0.25
+        self.fire_rate = 1.75
         self.fire_timer = 0.0
 
     def update(self, dt, collidable_objects, shoot_requested):
@@ -145,8 +204,8 @@ class Bullet(pygame.sprite.Sprite):
     def __init__(self, position, direction, angle):
         super().__init__()
 
-        original_image = pygame.Surface((5, 12))
-        original_image.fill((0, 0, 0))
+        original_image = pygame.Surface((5, 12), pygame.SRCALPHA)
+        original_image.fill((255, 0, 0))
 
         self.image = pygame.transform.rotate(
             original_image,

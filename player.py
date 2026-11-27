@@ -64,9 +64,9 @@ class Player(pygame.sprite.Sprite):
 
         self.rect.center = self.hitbox.center
 
-    def update(self, dt, walls):
+    def update(self, dt, walls, collidable_objects, shoot_requested):
         self.update_movement(dt, walls)
-        self.cannon.update(dt)
+        self.cannon.update(dt, collidable_objects, shoot_requested)
 
     def draw(self, screen):
         screen.blit(self.image, self.rect)
@@ -84,7 +84,12 @@ class Cannon:
         self.angle = 0.0
         self.rotation_speed = 100.0
 
-    def update(self, dt):
+        self.bullets = pygame.sprite.Group()
+
+        self.fire_rate = 0.25
+        self.fire_timer = 0.0
+
+    def update(self, dt, collidable_objects, shoot_requested):
         keys = pygame.key.get_pressed()
 
         if keys[pygame.K_RIGHT]:
@@ -112,5 +117,58 @@ class Cannon:
 
         self.rect = self.image.get_rect(center=cannon_position)
 
+        self.bullets.update(dt, collidable_objects)
+        self.fire_timer -= dt
+
+        if shoot_requested and self.fire_timer <= 0:
+            self.shoot(direction)
+            self.fire_timer = self.fire_rate
+
+    def shoot(self, direction):
+        bullet_position = (
+                pygame.Vector2(self.player.rect.center)
+                + direction * (
+                        self.player.rect.height / 2
+                        + self.original_image.get_height()
+                )
+        )
+
+        bullet = Bullet(bullet_position, direction, self.angle)
+        self.bullets.add(bullet)
+
     def draw(self, screen):
+        self.bullets.draw(screen)
         screen.blit(self.image, self.rect)
+
+
+class Bullet(pygame.sprite.Sprite):
+    def __init__(self, position, direction, angle):
+        super().__init__()
+
+        original_image = pygame.Surface((5, 12))
+        original_image.fill((0, 0, 0))
+
+        self.image = pygame.transform.rotate(
+            original_image,
+            angle
+        )
+
+        self.rect = self.image.get_rect(center=position)
+
+        self.position = pygame.Vector2(position)
+        self.direction = pygame.Vector2(direction)
+
+        self.speed = 500.0
+
+    def update(self, dt, collidable_objects):
+        self.position += self.direction * self.speed * dt
+
+        self.rect.center = (
+            round(self.position.x),
+            round(self.position.y)
+        )
+
+        for obj in collidable_objects:
+            if self.rect.colliderect(obj):
+                self.kill()
+                return
